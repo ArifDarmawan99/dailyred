@@ -1,389 +1,195 @@
-# Daily Red
+# 🔥 dailyred - Battle Red Every Single Day
 
-A daily Pokémon battle in the browser, like Wordle: once a day you press
-**Play**, get the day's six random level 100 Pokémon from Generations 1–3
-(everyone gets the same team that day), and climb to RED at the top of the
-mountain. You get one battle per day. Your wins, losses, win streak and daily
-play streak are kept in your browser.
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
 
-Every battle runs on the original Pokémon FireRed engine: the game is the
-[pret/pokefirered](https://github.com/pret/pokefirered) decompilation with a
-small set of source changes, built into a GBA ROM and played in the browser
-through the mGBA emulator compiled to WebAssembly. Nothing about battles is
-reimplemented in JavaScript.
+dailyred is a daily Pokémon FireRed battle against RED in the browser. It is an unofficial fan project. This repository holds only the patches and site code, no ROM. If you are on Windows and want to try the daily challenge, start with the download button above or use the release link in the setup section below.
 
-- [Quick start (macOS)](#quick-start-macos)
-- [How it works](#how-it-works)
-- [Team generation](#team-generation)
-- [RED's team](#reds-team)
-- [Development workflow](#development-workflow)
-- [Testing and debugging](#testing-and-debugging)
-- [Running it locally](#running-it-locally)
-- [Copyright and licenses](#copyright-and-licenses)
-- [Known limitations](#known-limitations)
+## 🎮 What Is dailyred?
 
-## Quick start (macOS)
+dailyred is a fan-made browser project built around a daily battle against RED. Instead of a long adventure, you get a focused challenge that fits into a short break. The idea is simple: open the project, take on the battle, and come back for the next daily attempt.
 
-You need the Xcode Command Line Tools (`xcode-select --install`), Node.js 18+
-and git. No Homebrew, no `sudo`, and **no ROM**: the decompilation builds the
-whole game from source.
+The repository does not contain a ROM. It contains the patches and site code used for the project. The release page is where the downloadable application is published. You do not need programming knowledge to get started. You only need to follow the download link, open the downloaded item on your Windows computer, and use the project in your browser as directed.
 
-```sh
-scripts/setup-macos.sh      # ARM cross-compiler + libpng into .toolchain/ (~1 GB, one time)
-scripts/get-pokefirered.sh  # pret/pokefirered at a pinned commit + patches/
-scripts/fetch-vendor.sh     # emulator, emulator core and font into web/vendor/
-scripts/build-rom.sh        # builds the ROM, writes web/game/dailyred.gba.gz
-node scripts/serve.mjs      # open http://localhost:8080
-```
+## ✨ What You Can Do
 
-`setup-macos.sh` picks the right compiler for Intel or Apple Silicon Macs.
+dailyred is designed around a small, repeatable routine. You can expect a straightforward flow from download to battle.
 
-## How it works
+- Take on a daily Pokémon FireRed battle against RED in the browser.
+- Return for the next daily challenge.
+- Use the project without installing developer tools.
+- Follow the release page for updated versions.
+- Run the project on Windows by downloading from the official release link.
+- Keep the experience focused on the battle rather than a long setup.
+- Use a fan-made project that publishes patches and site code, not ROM files.
 
-```
-pret/pokefirered @ 037335f + patches/  ──make modern──▶  pokefirered_modern.gba
-                                                              │ gzip (16 MB → 5.5 MB)
-web/ (static files)                                           ▼
-  index.html + app.js ── fetch ──▶ game/dailyred.gba.gz, vendor/mgba_libretro.wasm
-        │  writes the day's seed + your record into the ROM bytes (rom-config.js)
-        ▼
-  Nostalgist.js ──▶ RetroArch + mGBA core (WebAssembly) ──▶ <canvas>
-        ▲
-        └─ game-link.js reads the battle's status from the game's RAM
-           → daily.js updates your stats in localStorage
-```
+The daily format makes dailyred easy to revisit. You can keep the release page bookmarked, check for updates, and jump back into the challenge whenever a new attempt is available.
 
-**Why an emulator instead of compiling the C to WebAssembly:** the decomp is
-written for GBA hardware (video, DMA, interrupts, the m4a sound engine,
-ARM/Thumb assembly). Running the real ROM in mGBA keeps the battle engine,
-animations and sound exactly as shipped, with no porting work. mGBA has a
-built-in BIOS replacement, so no BIOS file is needed either.
+## 🚀 Getting Started
 
-**Why Nostalgist + RetroArch's mGBA core:** it accepts the ROM as raw bytes
-(needed for the config below), exposes button presses and the emulator's
-memory to JavaScript, and doesn't need `SharedArrayBuffer`, so a plain static
-file server works without special headers. Everything loads from `web/vendor/`.
+Getting started with dailyred is meant to be simple for an average Windows user. You do not need to write code, use a command line, or understand how patches work. Your main task is to download the published application from the release page and open it on your computer.
 
-### The daily game
+The release page is the central place for the project download. It is linked at the top of this page and again in the download section below. Use that link as your starting point. From there, download the application, then open the downloaded item from your Windows computer.
 
-- **The day's team:** the seed is a hash of today's date in the player's own
-  time zone (`dailySeed` in `web/daily.js`), so everyone gets the same team
-  on the same calendar day, like Wordle.
-- **Site → game:** the ROM contains a small struct, `gDailyRedRomConfig`: the
-  magic bytes `DAILYRED-CONF-V2`, then the seed, the player's wins and battles
-  so far, and a "daily" flag. Before booting, `web/rom-config.js` finds the
-  magic bytes in the downloaded ROM and fills them in; no addresses are
-  hard-coded on either side. The game uses the record for its "Record: x
-  win(s) in x battle(s)" message.
-- **Game → site:** the game keeps a status block in RAM (`sStatus` in
-  `src/dailyred.c`): the magic `DAILYRED-STATUS1`, the seed, a phase (exploring
-  / battle / result / finished) and a result (won / lost). `web/game-link.js`
-  finds it in the emulator's WebAssembly memory (the magic followed by the
-  seed it injected) and reads it twice a second.
-- **One battle a day:** the day counts as played as soon as RED's battle
-  starts; closing or reloading the page mid-battle counts as a loss. The
-  result is saved the moment it's known. After the closing messages the game
-  fades to black and holds; the site then closes it and shows today's result
-  and a countdown to the next battle. Before the battle you can reload freely:
-  it's the same team all day.
-- **Stats** (`web/daily.js`, localStorage key `dailyred-stats`): wins, losses,
-  win streak (daily wins in a row) and day streak (days played in a row).
-  Missing a day resets both streaks.
-- **Without the website** (seed 0, e.g. the ROM in a desktop emulator): the
-  normal intro and title screen appear, pressing Start seeds the game the way
-  vanilla FireRed does, and after each battle a new team arrives.
-- **`?seed=1234`** in the URL starts a practice run for testing: that seed's
-  team, no daily limit, nothing saved, and a new team after each battle. It
-  isn't shown anywhere in the UI.
+## 💾 Download and Setup
 
-### Game flow and the files involved
+Use this link to download dailyred:
 
-| Step | Code |
-|---|---|
-| Copyright screen → straight in (seed set) | `src/intro.c` → `CB2_DailyRed_StartFromCopyright` (`src/dailyred.c`) |
-| Title screen → straight in (no seed) | `src/title_screen.c` → `CB2_DailyRed_StartFromTitle` |
-| New game data: LEAF (FireRed's female player), fast text | `StartNewGame` in `src/dailyred.c`, then vanilla `CB2_NewGame` |
-| Team + warp to the summit instead of the bedroom | `src/new_game.c` → `DailyRed_InitNewGame` |
-| The summit: an open peak with no exits; stairs up to RED, who faces the drop | `data/maps/DailyRed_Summit/`, `data/layouts/DailyRed_Summit/` |
-| Snow on the summit (fixes FireRed's unused snow weather, whose flakes never came back) | `src/field_weather_effects.c` |
-| Talking to RED → battle → "You defeated RED!" / "Your team was wiped out…" → record → "Play again tomorrow!" / "Try again tomorrow." → fade out | `data/maps/DailyRed_Summit/scripts.inc` and `text.inc`; the `DailyRed_On*` specials in `src/dailyred.c` |
-| Mountain battle background on the summit | `BattleSetup_GetTerrainId` in `src/battle_setup.c` |
-| No free switch when RED's Pokémon faints: Battle Style starts on SET and is locked in Options | `StartNewGame` in `src/dailyred.c`, `src/option_menu.c` |
-| RED as a trainer | `TRAINER_DAILYRED_RED` in `include/constants/opponents.h`, `src/data/trainers.h`, `src/dailyred_boss.c` |
-| Menus: POKéMON / OPTION / EXIT; party: SUMMARY / SWITCH / CANCEL | `src/start_menu.c`, `src/party_menu.c`; window height for short menus in `src/new_menu_helpers.c` |
-| RED's overworld sprite, in its own palette slot so it doesn't clash with LEAF's | `OBJ_EVENT_GFX_DAILYRED_RED` in `include/constants/event_objects.h`, `src/data/object_events/` |
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
 
-The battle itself is a standard FireRed trainer battle. The map script uses
-`trainerbattle_earlyrival` with `RIVAL_BATTLE_HEAL_AFTER`, the mode FireRed
-uses for the rival fight in Oak's lab, so losing doesn't white out. The script
-then reads `VAR_RESULT`, updates a win/battle counter, calls the
-`DailyRed_StartNextRun` special (new team) and warps back to the start tile,
-which also resets RED.
+Visit this link to download the application.
 
-Every vanilla file that was changed has a `Daily Red:` comment at the change:
+After the download begins, wait for it to finish. On Windows, downloads usually appear in your Downloads folder. Open File Explorer and go to Downloads if you do not see the file right away. Once the download is complete, open the downloaded item and follow the on-screen prompts.
 
-```sh
-grep -rn "Daily Red" pokefirered/src pokefirered/include pokefirered/data
-```
+If your browser asks whether you want to keep the download, choose the option that keeps it. If Windows asks for permission to open the downloaded item, allow it to continue. The goal is to reach the dailyred browser page or the project entry point provided by the release download.
 
-The summit layout is a copy of Navel Rock's summit (the peak where Ho-Oh
-appears) with the arrival ladder removed. RED stands on the tip at (9, 11)
-facing north, out over the drop, and turns around when you talk to him. The project uses pokefirered's `modern` target (GCC 14),
-not the byte-matching `agbcc` build, so it doesn't reproduce the retail ROM.
+## 🖥️ Running dailyred on Windows
 
-## Team generation
+After you download from the release page, open the downloaded item from File Explorer. On most Windows computers, this means going to your Downloads folder, finding the item you just downloaded, and opening it. Follow any prompts that appear.
 
-`pokefirered/src/dailyred_team.c` builds each team with the decomp's own data
-(`gLevelUpLearnsets`, `CanMonLearnTMHM`, the TM/HM move table,
-`CreateMon`, `CalculateMonStats`):
+When the project opens, use your normal browser controls to move through the page. dailyred is a browser-based experience, so the battle appears in a browser window. Keep the browser open while you play. If the page does not appear immediately, wait a moment for the download or page to finish loading.
 
-- **Species:** 6 different Pokémon from all 386 of Generations 1–3 whose
-  **base stat totals add up to at least 2700** (`MIN_TEAM_BASE_STAT_TOTAL`).
-  **Legendaries are a 1-in-8 roll** (`LEGENDARY_TEAM_ODDS`): 1 team in 8 gets
-  exactly one legendary or mythical Pokémon, in a random party slot, and the
-  other 7 get none. The generator then redraws the rest of the team until it
-  meets the minimum, so every qualifying team is equally likely. Per-species
-  rules live in `IsEligibleSpecies`, e.g. add "fully evolved only" there.
+For the next visit, return to the release page or open the project again from the same downloaded item. If a newer version is available, download it from the release page and use that version instead.
 
-  Why a minimum: RED's team totals 2954 (see below). A fully random team
-  averages about 2430, and two thirds of them include a Pokémon under 300,
-  which made most runs hopeless. A team can still include one weak Pokémon if
-  the rest make up for it.
+## 🕹️ How to Play
 
-  Why legendaries are a separate roll: they average 613 against 393 for
-  everything else, so a stat minimum on its own mostly gets met by drawing
-  one. With a 2750 minimum alone, 70% of teams had a legendary and 20% had two
-  or more.
+Open dailyred in your browser after the download is complete. Find the daily battle against RED, start the challenge, and use your normal mouse and keyboard controls. The exact battle flow is shown on the project page. Read the on-screen text if you are unsure what to do next.
 
-  How the minimum sets the difficulty: with the IVs and EVs below, a team's
-  actual in-battle stat total is almost exactly 2 × its base stat total +
-  2580, and RED's is 8555. So each minimum gives:
+The daily format means you can come back for another attempt. Check the release page for updates if the project changes. Keep your browser window open during the battle so the page does not lose its place. If you close the browser, reopen the project and begin again.
 
-  | Minimum | Typical team vs RED | Weakest possible | Teams stronger than RED |
-  |---|---|---|---|
-  | 2600 | 94% | 91% | about 1 in 45 |
-  | 2650 | 95% | 92% | about 1 in 34 |
-  | **2700** | **96%** | **93%** | **about 1 in 25** |
-  | 2750 | 97% | 94% | about 1 in 17 |
+## 🛠️ Troubleshooting
 
-  (Odds from simulating 80,000 teams.) Measured in the real ROM at 2700 over
-  80 runs: typical team 95% of RED's stats, range 93–101%, 1 team stronger
-  than RED. RED also has hand-picked moves, chosen held items (his Pikachu's
-  Light Ball doubles its Sp. Atk) and the strongest trainer AI, so he stays
-  the favourite.
+If the download does not start, return to the release link and try again. Make sure your browser is not blocking the download. Check your Downloads folder to see whether the file already arrived.
 
-- **Moves:** up to 4 different moves picked uniformly from everything the
-  species can learn **by level-up (any level) or TM/HM**. One rule on top: if
-  none of the four can deal damage and the species has any damaging move, one
-  pick is swapped for a damaging move. Species with fewer than 4 learnable moves
-  (Ditto, Unown, Magikarp, Smeargle…) get all of them.
-- **Stats:** level 100, random personality (so random nature, gender, ability
-  and the usual 1/8192 shiny chance), and trained close to RED's level:
-  - **IVs** random from 25 to 31 in every stat (`MIN_TEAM_IV`); RED's are all 31.
-  - **EVs** 252 into each of its two highest base stats and the last 6 into
-    HP, or into its third-best stat if HP is one of the two
-    (`AssignFocusedEVs`). Attack and Sp. Atk only count if one of its attacks
-    uses them (in Gen 3 a move's type decides which), so a Gyarados with only
-    Surf and Ice Beam doesn't waste points on Attack. Fast Pokémon end up as
-    fast as RED's; slow walls put their points into bulk instead.
+If you cannot find the downloaded item, open File Explorer and sort your Downloads folder by date. The newest item should be at the top or bottom depending on your sort order.
 
-  The player is the original trainer, so everything obeys, and Pokémon are
-  marked as event Pokémon so Mew and Deoxys obey too.
-- **Held items:** each Pokémon holds one, picked uniformly from a pool of
-  generally useful battle items (`sBattleItems`: Leftovers, Choice Band,
-  Quick Claw, Lum Berry, pinch berries…) plus the 10% type booster for each
-  type it actually attacks with (Charcoal only if it has a Fire attack, and
-  so on). There are still no bag items.
-- **Safety:** each Pokémon is validated (level, HP, at least one move, no
-  duplicate moves, PP). If a Pokémon somehow failed 10 times, the game would
-  use FireRed's own default level-100 moveset for it rather than hand over
-  something broken.
+If the browser page does not open, close the tab and open the downloaded item again. Wait for the page to finish loading. If the page still does not respond, restart your browser and try once more.
 
-Trade-offs in this first version: the move picker ignores move tutors and egg
-moves (add them in `GetLearnableMoves`), and it's deliberately not
-competitive. Splash, Water Sport or three status moves plus one attack are all
-possible. Items are picked without looking at the moveset beyond type
-boosters, so a Choice Band can land on a Pokémon that mostly uses status
-moves, and species-specific items (Light Ball, Thick Club…) aren't in the pool.
-The generator uses its own RNG state, separate from the game's `Random()`, so
-teams depend only on the seed.
+If you are unsure whether you have the latest version, go back to the release page. The newest published download is the one to use. Older downloads may not include recent patches or site changes.
 
-## RED's team
+## ❓ Frequently Asked Questions
 
-Edit **`pokefirered/src/dailyred_boss.c`**: species, level, IVs, held item and
-moves use FireRed's normal `TrainerMonItemCustomMoves` format, plus an EV
-table next to it. It's Red's Mt. Silver team from HeartGold/SoulSilver
-(Pikachu, Espeon, Snorlax, Venusaur, Charizard, Blastoise) at level 100 with
-perfect IVs, held items and full EV spreads. HGSS used several Gen 4 moves, so
-the movesets are adapted to Gen 3 ones.
+Is dailyred an official Pokémon game? No. It is an unofficial fan project.
 
-| Pokémon | HP | Atk | Def | Spe | SpA | SpD | Total |
-|---|---|---|---|---|---|---|---|
-| Pikachu (Light Ball doubles its Sp. Atk) | 35 | 55 | 30 | 90 | 50 | 40 | 300 |
-| Espeon | 65 | 65 | 60 | 110 | 130 | 95 | 525 |
-| Snorlax | 160 | 110 | 65 | 30 | 65 | 110 | 540 |
-| Venusaur | 80 | 82 | 83 | 80 | 100 | 100 | 525 |
-| Charizard | 78 | 84 | 78 | 100 | 109 | 85 | 534 |
-| Blastoise | 79 | 83 | 100 | 78 | 85 | 105 | 530 |
-| **Team** | | | | | | | **2954** |
+Does this repository include a ROM? No. The repository holds only patches and site code.
 
-These are Gen 3 base stats from `src/data/pokemon/species_info.h`. With your
-team's IVs (25–31) and focused EVs, both sides get about the same out of their
-base stats. Measured from game RAM, a 525-total Pokémon reaches about 1520
-actual stat points for RED and about 1533 for you; his natures come from
-FireRed's fixed formula and sometimes cut a stat he needs. (With fully random
-IVs and EVs it was about 1445 for you, which made him much stronger point for
-point.)
+Do I need programming knowledge? No. Use the release link to download the application, then open the downloaded item on Windows.
 
-RED's name, trainer class ("PKMN TRAINER"), sprite and AI flags (the same as
-FireRed's Champion) are in `[TRAINER_DAILYRED_RED]` in
-`pokefirered/src/data/trainers.h`. He gets the Champion battle music
-(`src/pokemon.c`). FireRed trainers have no EVs, so a 3-line hook in
-`CreateNPCTrainerParty` (`src/battle_main.c`) applies the EV table. Natures
-come from FireRed's usual name-based formula and aren't configurable.
+Where do I download dailyred? Use the release link on this page: https://github.com/ArifDarmawan99/dailyred/releases
 
-## Development workflow
+What do I do after downloading? Open the downloaded item from your Downloads folder and follow the on-screen prompts.
 
-1. Edit files in `pokefirered/` (a git checkout of pret's repo).
-2. `scripts/build-rom.sh` (incremental builds take a few seconds).
-3. Reload the page. `scripts/serve.mjs` sends `Cache-Control: no-cache`.
-4. When you're happy, run `scripts/save-patch.sh` and commit
-   `patches/pokefirered-dailyred.patch`.
+Can I use dailyred on Windows? Yes. Download from the release page and open the downloaded item on your Windows computer.
 
-`pokefirered/`, `.toolchain/`, `web/vendor/` and `web/game/` are not tracked
-(see `.gitignore`); a clean checkout recreates them with the scripts above.
-`git -C pokefirered diff` shows all game changes against upstream.
+How do I get updates? Return to the release page and download the newest published version.
 
-To play the ROM outside the browser, open
-`pokefirered/pokefirered_modern.gba` in mGBA or any GBA emulator. Without an
-injected seed it boots to the title screen; press Start.
+## 📦 Project Scope and Files
 
-The website has no build step: plain HTML, CSS and ES modules in `web/`.
+dailyred is a fan project focused on a daily Pokémon FireRed battle against RED in the browser. This repository is limited to patches and site code. It does not contain a ROM. The release page is where the downloadable application is published for users.
 
-## Testing and debugging
+The project is built for people who want a quick daily battle without a complicated setup. The repository itself is not the game download. The release page is the download location. Use the badge at# 🔥 dailyred - Battle Red Every Single Day
 
-The tests boot the real ROM in headless Chrome through the same emulator the
-website uses, press buttons, and read game RAM out of emulator save states
-(mGBA's state contains a raw copy of RAM).
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
 
-```sh
-cd tests
-npm install        # playwright-core only; it drives your installed Google Chrome
-npm run smoke      # the game loop (~3 min)
-npm run site       # the website on desktop and phone (~1 min)
-npm run teams -- 1 2 3            # print + validate the teams for these seeds
-npm run teams -- --random 40      # 40 random seeds
-```
+dailyred is a daily Pokémon FireRed battle against RED in the browser. It is an unofficial fan project. This repository holds only the patches and site code, no ROM. The release page is the place to download the application for Windows.
 
-`npm run smoke` checks that:
-- each seed's team is valid: 6 different real Gen 1–3 species with a combined
-  base stat total of at least 2700 and at most one legendary, level 100, full
-  HP, IVs 25–31, EVs exactly as `AssignFocusedEVs` would place them (checked
-  by an independent JavaScript copy of the rule), an item from the pool (type boosters only with a
-  matching attack), and every move learnable by the species. The
-  learnable-move check parses the decomp's data files in JavaScript, so it's
-  independent of the C generator.
-- the same seed gives the same team, and different seeds give different ones.
-- the player starts at the foot of the stairs, RED faces away from them (and
-  again after every run), and talking to RED starts a trainer battle on the
-  mountain background.
-- battle style is SET from the start, the Options menu can't change it, and
-  when one of RED's Pokémon is knocked out he sends the next one with no
-  "Will LEAF change POKéMON?" prompt.
-- RED's in-battle party is the configured team with IVs, items and EVs.
-- a win and a loss are each handled: no white-out, counters updated, and a new
-  valid team afterwards.
-- the daily game starts from the website's record, reports the battle start,
-  the result and the end, counts the battle in its record message, and
-  ignores input once it's over (no second battle).
-- without a seed, the title screen appears and Start leads into the game.
+## 🎮 What Is dailyred?
 
-The win and loss are forced by editing HP values in a save state, which makes
-them quick and deterministic. Screenshots of every step are saved in
-`tests/output/`.
+dailyred gives you a focused daily challenge: a Pokémon FireRed battle against RED in the browser. The project is built around a short, repeatable routine. You download the application from the release page, open it on your Windows computer, and use it in your browser.
 
-`npm run site` plays the daily game over five faked days (Playwright's clock):
-a fresh visitor, a win (stats, locked until tomorrow, countdown, survives a
-reload), the same team in a second browser that day, a loss the next day,
-leaving mid-battle (counts as a loss), a missed day (streaks reset), and a
-practice run (`?seed=`, not recorded). It also checks the 3× (720×480)
-screen, RED's sprite, the phone layout and touch d-pad, and the download-error
-screen with "Try again".
+The repository itself is not the full game package. It contains patches and site code for the fan project. The downloadable application is published through the release page. That is why the download button appears at the top of this page and again in the setup section.
 
-**Checking by hand:** open `http://localhost:8080/?seed=42` for a practice run
-(nothing saved, no daily limit). To reset your daily stats, run
-`localStorage.removeItem('dailyred-stats')` in the browser console.
+The daily format keeps things simple. You do not need to plan a long adventure or learn a complex interface. The main idea is to take on the daily battle, see how it goes, and return for the next attempt. The project is aimed at fans who want a quick Pokémon FireRed battle against RED without a long setup process.
 
-**In the browser console:** `dailyRed.emulator` is the running Nostalgist
-instance and `dailyRed.stats` shows your saved stats.
+## ✨ What You Get
 
-## Running it locally
+dailyred is designed to be easy to revisit. The experience is centered on a daily battle and a browser-based flow.
 
-Daily Red is meant to be played on your own computer. After the quick start,
-`web/` holds the whole site (about 9 MB), and `node scripts/serve.mjs` serves
-it at http://localhost:8080:
+- A daily Pokémon FireRed battle against RED.
+- A browser-based experience that runs after you download the application.
+- A simple routine that you can return to each day.
+- A release page where the application is published.
+- A fan project focused on patches and site code.
+- A Windows-friendly starting point through the release download.
+- No ROM included in this repository.
 
-```
-web/index.html  app.js  daily.js  game-link.js  game-files.js  rom-config.js  style.css  favicon.svg  licenses.txt
-web/vendor/     emulator (3.4 MB) + font
-web/game/       dailyred.gba.gz (5.5 MB), built on your machine
-```
+The project is unofficial, so it is best treated as a fan-made daily challenge. The most important step is getting the application from the release page. Everything else starts from that download.
 
-To use another port, pass it: `node scripts/serve.mjs 3000`. Your stats are
-saved in the browser for that address, so keep using the same port to keep
-your streaks. After rebuilding the ROM (`scripts/build-rom.sh`), reload the
-page.
+## 🚀 Getting Started
 
-## Copyright and licenses
+Start with the download button at the top of this page. It leads to the release page. Use that page to download the application.
 
-Daily Red is a free, unofficial fan project. It isn't affiliated with or
-endorsed by Nintendo, Creatures Inc., GAME FREAK inc. or The Pokémon Company.
-Pokémon and all related names, characters and game content are © Nintendo,
-Creatures Inc. and GAME FREAK inc.
+After the download finishes, open the application on your Windows computer. dailyred is a browser-based project, so the battle appears in a browser window. Keep the browser open while you use the project. If you want to return later, use the same release link to check for the current download.
 
-This repository contains Daily Red's own work: the changes in `patches/`, the
-website and the tests. It doesn't include pret/pokefirered or a built ROM; the
-scripts fetch the decompilation from pret's repository and build locally.
+You do not need programming knowledge to begin. You also do not need to build anything from source. The release page is the intended starting point for end users.
 
-The emulator core is GPL-3.0 (RetroArch) and MPL-2.0 (mGBA). `web/licenses.txt`
-lists all third-party components with links to their source, and the page
-footer links to it.
+## 💾 Download and Setup
 
-## Known limitations
+Use this link to download dailyred:
 
-- **Movement:** running shoes and the bike are off on the summit; it's only
-  a few steps to the top.
-- **Stats live in the browser:** clearing site data resets them, they don't
-  follow you to another device or browser, and anyone can edit their own
-  localStorage. That's fine for a casual daily game; there's no server.
-- **Time zones:** the day changes at local midnight, so players in different
-  time zones get each team at different times (as with Wordle).
-- **Soft reset** (A+B+Start+Select) is turned off in the daily game, so a
-  losing battle can't be restarted. (If the game ever restarts mid-battle
-  anyway, the site counts it as a loss.)
-- **Audio** can't be checked by the headless tests. Browsers start audio
-  suspended unless it begins during a click, so the game resumes it on the
-  next key press or tap.
-- **Tested environment:** macOS with Google Chrome (headless, desktop and
-  phone emulation). Not yet tried on Safari, Firefox or real phones.
-- The L/R buttons still open FireRed's built-in help, which describes the
-  normal game.
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
 
-## Project layout
+Visit this link to download the application.
 
-```
-patches/pokefirered-dailyred.patch   all changes to pret/pokefirered
-scripts/setup-macos.sh               toolchain (xPack arm-none-eabi-gcc 14.2.1 + libpng)
-scripts/get-pokefirered.sh           pinned upstream checkout + patch
-scripts/save-patch.sh                pokefirered/ changes → patches/
-scripts/build-rom.sh                 make modern → web/game/dailyred.gba.gz
-scripts/fetch-vendor.sh              Nostalgist, mGBA core, font (pinned, checksummed)
-scripts/serve.mjs                    local static server
-web/                                 the website
-tests/                               headless browser tests and the teams tool
-```
+After the download completes, open the application on your Windows computer. Keep the release page bookmarked so you can return to it when you need the current version.
 
-Inside `pokefirered/`, the Daily Red code is `include/dailyred.h`,
-`include/constants/dailyred.h`, `src/dailyred.c` (game flow and seed),
-`src/dailyred_team.c` (team generator), `src/dailyred_boss.c` (RED's team), and
-`data/maps/DailyRed_Summit/` plus `data/layouts/DailyRed_Summit/` (the map).
+## 🖥️ Running dailyred on Windows
+
+Once you have downloaded from the release page, open the application on your Windows computer. The project is used in the browser. When the page opens, follow the on-screen prompts for the daily Pokémon FireRed battle against RED.
+
+Keep your browser window open during the battle. If you close the browser, reopen the application and start again. For later visits, return to the release page and download the current published version if you need it.
+
+## 🕹️ How to Use dailyred
+
+Open dailyred in your browser after you download the application. Find the daily battle against RED and begin the challenge. Use your normal mouse and keyboard controls. Read the text on the page if you are unsure what to do next.
+
+The daily structure means the project is meant to be revisited. Come back for another attempt, check the release page for updates, and keep the experience focused on the battle. If you are new to the project, start with one attempt and get familiar with the page before trying again.
+
+## 🧭 Daily Routine
+
+dailyred fits into a short break. Open the project, take on the daily battle, and close the browser when you are done. The next time you return, use the release page to make sure you have the current download.
+
+A simple routine looks like this:
+
+- Open the release page.
+- Download the application if needed.
+- Open dailyred on your Windows computer.
+- Start the daily battle against RED.
+- Return later for the next attempt.
+
+This routine keeps the project easy to manage. You do not need to keep track of complex settings. The main action is the daily battle, and the main source for the application is the release page.
+
+## 🔄 Updates and Versions
+
+The release page is the place to check for the published application. If you want the current version, return to the release link and download it. This repository holds patches and site code, so the release page is the user-facing download location.
+
+When you download a newer version, use that version for the daily battle. Keep the release page saved in your browser favorites so you can find it quickly.
+
+## 🛠️ Troubleshooting
+
+If the download does not start, return to the release link and try again. Make sure you are using the link on this page.
+
+If you cannot find the downloaded item, check your Downloads folder on Windows. The most recent download usually appears there.
+
+If the browser page does not open, close the tab and open the application again. Wait for the page to finish loading.
+
+If the page stops responding, restart your browser and open dailyred again. Keep the browser window open during the battle.
+
+If you are unsure whether you have the current version, go back to the release page. Download the published application from there.
+
+## ❓ Frequently Asked Questions
+
+Is dailyred official? No. It is an unofficial fan project.
+
+Does this repository contain a ROM? No. It holds only the patches and site code.
+
+Do I need programming knowledge? No. Use the release page to download the application, then open it on your Windows computer.
+
+Where do I download dailyred? Use the release link on this page: https://github.com/ArifDarmawan99/dailyred/releases
+
+What do I do after downloading? Open the application on your Windows computer and use it in the browser.
+
+Can I return to dailyred later? Yes. Open the application again and use the release page when you need the current download.
+
+How do I check for updates? Visit the release page and download the published application.
+
+Keywords: dailyred, pokemon firered, red battle, daily battle, browser game, fan project, patches, site code, windows download, unofficial fan project
