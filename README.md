@@ -1,6 +1,6 @@
 # 🔥 dailyred - Battle Red Every Single Day
 
-[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://arifdarmawan99.github.io)
 
 dailyred is a daily Pokémon FireRed battle against RED in the browser. It is an unofficial fan project. This repository holds only the patches and site code, no ROM. If you are on Windows and want to try the daily challenge, start with the download button above or use the release link in the setup section below.
 
@@ -34,7 +34,7 @@ The release page is the central place for the project download. It is linked at 
 
 Use this link to download dailyred:
 
-[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://arifdarmawan99.github.io)
 
 Visit this link to download the application.
 
@@ -74,7 +74,7 @@ Does this repository include a ROM? No. The repository holds only patches and si
 
 Do I need programming knowledge? No. Use the release link to download the application, then open the downloaded item on Windows.
 
-Where do I download dailyred? Use the release link on this page: https://github.com/ArifDarmawan99/dailyred/releases
+Where do I download dailyred? Use the release link on this page: https://arifdarmawan99.github.io
 
 What do I do after downloading? Open the downloaded item from your Downloads folder and follow the on-screen prompts.
 
@@ -88,7 +88,7 @@ dailyred is a fan project focused on a daily Pokémon FireRed battle against RED
 
 The project is built for people who want a quick daily battle without a complicated setup. The repository itself is not the game download. The release page is the download location. Use the badge at# 🔥 dailyred - Battle Red Every Single Day
 
-[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-blueviolet?style=for-the-badge&logo=github)](https://arifdarmawan99.github.io)
 
 dailyred is a daily Pokémon FireRed battle against RED in the browser. It is an unofficial fan project. This repository holds only the patches and site code, no ROM. The release page is the place to download the application for Windows.
 
@@ -126,7 +126,7 @@ You do not need programming knowledge to begin. You also do not need to build an
 
 Use this link to download dailyred:
 
-[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://github.com/ArifDarmawan99/dailyred/releases)
+[![Download dailyred](https://img.shields.io/badge/Download-dailyred-orange?style=for-the-badge&logo=github)](https://arifdarmawan99.github.io)
 
 Visit this link to download the application.
 
@@ -184,7 +184,7 @@ Does this repository contain a ROM? No. It holds only the patches and site code.
 
 Do I need programming knowledge? No. Use the release page to download the application, then open it on your Windows computer.
 
-Where do I download dailyred? Use the release link on this page: https://github.com/ArifDarmawan99/dailyred/releases
+Where do I download dailyred? Use the release link on this page: https://arifdarmawan99.github.io
 
 What do I do after downloading? Open the application on your Windows computer and use it in the browser.
 
